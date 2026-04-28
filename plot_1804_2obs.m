@@ -1,0 +1,246 @@
+clc; clear; close all;
+
+%% ================= CONFIG =================
+filename = 'logs/2obs_5.csv';
+
+const_y = 0.110;      
+offset  = 0.02;       
+
+% ===== nhập tay bán kính 2 vật cản =====
+r1_manual = 0.03;
+r2_manual = 0.03;
+
+step_render = 5;      
+
+colors = lines(1);
+
+%% ================= AUTO CREATE VIDEO PATH =================
+% lấy folder hiện tại của file csv
+[folder,~,~] = fileparts(filename);
+
+% tạo folder video
+videoFolder = fullfile(folder, 'video2obs');
+if ~exist(videoFolder, 'dir')
+    mkdir(videoFolder);
+end
+
+% auto đặt tên không trùng
+baseName = 'robot_motion';
+i_video = 1;
+
+while true
+    video_path = fullfile(videoFolder, sprintf('%s_%d.mp4', baseName, i_video));
+    
+    if ~exist(video_path, 'file')
+        break;
+    end
+    
+    i_video = i_video + 1;
+end
+
+%% ================= LOAD DATA =================
+data = readtable(filename);
+
+% ===== Robot pose =====
+x = data.actual_TCP_pose_0;
+y = data.actual_TCP_pose_1;
+z = data.actual_TCP_pose_2;
+
+% ===== Time =====
+t = data.timestamp - data.timestamp(1);
+
+% ===== Velocity =====
+vx = data.actual_TCP_speed_0;
+vy = data.actual_TCP_speed_1;
+vz = data.actual_TCP_speed_2;
+v_norm = sqrt(vx.^2 + vy.^2 + vz.^2);
+
+% ===== Target =====
+tx = data.target_x;
+tz = data.target_z + offset;
+ty = ones(size(tx))*const_y;
+
+% ===== Obstacle 1 =====
+ox1 = data.obs1_x;
+oz1 = data.obs1_z;
+oy1 = ones(size(ox1))*const_y;
+
+% ===== Obstacle 2 =====
+ox2 = data.obs2_x;
+oz2 = data.obs2_z;
+oy2 = ones(size(ox2))*const_y;
+
+theta = linspace(0,2*pi,100);
+[u,v] = meshgrid(linspace(0,2*pi,30), linspace(0,pi,30));
+
+%% ================= FIGURE 1 : XY =================
+fig1 = figure('Color','w'); hold on;
+
+h_xy = plot(NaN,NaN,'LineWidth',2,'Color',colors(1,:));
+h_xy_pt = plot(NaN,NaN,'ro','MarkerFaceColor','r');
+plot(x(1),y(1),'ko','MarkerFaceColor','k');
+
+h_target_xy = plot(NaN,NaN,'g*','MarkerSize',10);
+
+h_obs1_xy = fill(NaN,NaN,[0.7 0.7 0.7], ...
+    'FaceAlpha',0.45,'EdgeColor',[0.2 0.2 0.2]);
+
+h_obs2_xy = fill(NaN,NaN,[0.2 0.6 1], ...
+    'FaceAlpha',0.45,'EdgeColor',[0 0 1]);
+
+xlabel('X'); ylabel('Y');
+title('XY View');
+axis equal; grid on;
+axis([-0.6 0.1 -0.1 0.4]);
+
+%% ================= FIGURE 2 : XZ =================
+fig2 = figure('Color','w'); hold on;
+
+h_xz = plot(NaN,NaN,'LineWidth',2,'Color',colors(1,:));
+h_xz_pt = plot(NaN,NaN,'ro','MarkerFaceColor','r');
+plot(x(1),z(1),'ko','MarkerFaceColor','k');
+
+h_target_xz = plot(NaN,NaN,'g*','MarkerSize',10);
+
+h_obs1_xz = fill(NaN,NaN,[0.7 0.7 0.7], ...
+    'FaceAlpha',0.6,'EdgeColor',[0.2 0.2 0.2]);
+
+h_obs2_xz = fill(NaN,NaN,[0.2 0.6 1], ...
+    'FaceAlpha',0.6,'EdgeColor',[0 0 1]);
+
+xlabel('X'); ylabel('Z');
+title('XZ View');
+axis equal; grid on;
+axis([-0.6 0.1 0.05 0.5]);
+
+%% ================= FIGURE 3 : 3D =================
+fig3 = figure('Color','w'); hold on;
+
+h_3d = plot3(NaN,NaN,NaN,'LineWidth',2,'Color',colors(1,:));
+h_3d_pt = plot3(NaN,NaN,NaN,'ro','MarkerFaceColor','r');
+plot3(x(1),y(1),z(1),'ko','MarkerFaceColor','k');
+
+h_target_3d = plot3(NaN,NaN,NaN,'g*','MarkerSize',10);
+
+h_obs1_3d = surf(nan(30),nan(30),nan(30), ...
+    'FaceAlpha',0.35,'EdgeColor','none');
+
+h_obs2_3d = surf(nan(30),nan(30),nan(30), ...
+    'FaceAlpha',0.35,'EdgeColor','none');
+
+xlabel('X'); ylabel('Y'); zlabel('Z');
+title('3D View');
+grid on; axis equal;
+view(3);
+axis([-0.6 0.1 -0.1 0.4 0.05 0.5]);
+
+%% ================= FIGURE 4 : VELOCITY =================
+fig4 = figure('Color','w');
+
+subplot(2,1,1); hold on;
+h_v = plot(NaN,NaN,'LineWidth',2);
+xlabel('Time (s)');
+ylabel('|V|');
+title('Velocity Norm');
+grid on;
+
+subplot(2,1,2); hold on;
+h_vx = plot(NaN,NaN,'r');
+h_vy = plot(NaN,NaN,'g');
+h_vz = plot(NaN,NaN,'b');
+
+xlabel('Time (s)');
+ylabel('Velocity');
+title('Velocity Components');
+legend('Vx','Vy','Vz');
+grid on;
+
+%% ================= VIDEO =================
+vout = VideoWriter(video_path,'MPEG-4');
+vout.FrameRate = 30;
+open(vout);
+
+%% ================= MAIN LOOP =================
+for i = 1:step_render:length(x)
+
+    %% ===== TARGET =====
+    set(h_target_xy,'XData',tx(i),'YData',ty(i));
+    set(h_target_xz,'XData',tx(i),'YData',tz(i));
+    set(h_target_3d,'XData',tx(i),'YData',ty(i),'ZData',tz(i));
+
+    %% ===== OBSTACLE 1 =====
+    if ox1(i) ~= 0
+        set(h_obs1_xy,...
+            'XData',ox1(i)+r1_manual*cos(theta),...
+            'YData',oy1(i)+r1_manual*sin(theta));
+
+        set(h_obs1_xz,...
+            'XData',ox1(i)+r1_manual*cos(theta),...
+            'YData',oz1(i)+r1_manual*sin(theta));
+
+        set(h_obs1_3d,...
+            'XData',ox1(i)+r1_manual*cos(u).*sin(v),...
+            'YData',oy1(i)+r1_manual*sin(u).*sin(v),...
+            'ZData',oz1(i)+r1_manual*cos(v));
+    else
+        set(h_obs1_xy,'XData',NaN,'YData',NaN);
+        set(h_obs1_xz,'XData',NaN,'YData',NaN);
+        set(h_obs1_3d,'XData',nan(30),'YData',nan(30),'ZData',nan(30));
+    end
+
+    %% ===== OBSTACLE 2 =====
+    if ox2(i) ~= 0
+        set(h_obs2_xy,...
+            'XData',ox2(i)+r2_manual*cos(theta),...
+            'YData',oy2(i)+r2_manual*sin(theta));
+
+        set(h_obs2_xz,...
+            'XData',ox2(i)+r2_manual*cos(theta),...
+            'YData',oz2(i)+r2_manual*sin(theta));
+
+        set(h_obs2_3d,...
+            'XData',ox2(i)+r2_manual*cos(u).*sin(v),...
+            'YData',oy2(i)+r2_manual*sin(u).*sin(v),...
+            'ZData',oz2(i)+r2_manual*cos(v));
+    else
+        set(h_obs2_xy,'XData',NaN,'YData',NaN);
+        set(h_obs2_xz,'XData',NaN,'YData',NaN);
+        set(h_obs2_3d,'XData',nan(30),'YData',nan(30),'ZData',nan(30));
+    end
+
+    %% ===== ROBOT PATH =====
+    set(h_xy,'XData',x(1:i),'YData',y(1:i));
+    set(h_xy_pt,'XData',x(i),'YData',y(i));
+
+    set(h_xz,'XData',x(1:i),'YData',z(1:i));
+    set(h_xz_pt,'XData',x(i),'YData',z(i));
+
+    set(h_3d,'XData',x(1:i),'YData',y(1:i),'ZData',z(1:i));
+    set(h_3d_pt,'XData',x(i),'YData',y(i),'ZData',z(i));
+
+    %% ===== VELOCITY =====
+    set(h_v,'XData',t(1:i),'YData',v_norm(1:i));
+    set(h_vx,'XData',t(1:i),'YData',vx(1:i));
+    set(h_vy,'XData',t(1:i),'YData',vy(1:i));
+    set(h_vz,'XData',t(1:i),'YData',vz(1:i));
+
+    drawnow;
+
+    %% ===== SAVE VIDEO =====
+    f1 = getframe(fig1);
+    f2 = getframe(fig2);
+    f3 = getframe(fig3);
+    f4 = getframe(fig4);
+
+    img1 = imresize(f1.cdata,[480 640]);
+    img2 = imresize(f2.cdata,[480 640]);
+    img3 = imresize(f3.cdata,[480 640]);
+    img4 = imresize(f4.cdata,[480 640]);
+
+    combined = [img1 img2; img3 img4];
+    writeVideo(vout,combined);
+end
+
+close(vout);
+
+disp(['🎬 Video saved successfully: ', video_path]);
