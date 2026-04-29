@@ -16,14 +16,14 @@ def detect_square(frame, H):
     # _, thresh = cv2.threshold(blur, 90, 255,cv2.THRESH_BINARY_INV)
     # contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE) # tìm contours
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(15,15))
     gray = clahe.apply(gray)
-    blur = cv2.GaussianBlur(gray,(7,7),0)
+    blur = cv2.GaussianBlur(gray,(5,5),0)
     thresh = cv2.adaptiveThreshold(
         blur,255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv2.THRESH_BINARY_INV,
-        31,8
+        19,5
     )
 
     kernel = np.ones((5,5),np.uint8)
@@ -42,7 +42,16 @@ def detect_square(frame, H):
         area = cv2.contourArea(cnt)
         if not (1000 < area < 1500):
             continue
-
+        # ===== CHECK SOLIDITY =====
+        area = cv2.contourArea(cnt)
+        hull = cv2.convexHull(cnt)
+        hull_area = cv2.contourArea(hull)
+        if hull_area == 0:
+            continue
+        solidity = area / hull_area
+        if solidity < 0.1:
+            continue
+            
         peri = cv2.arcLength(cnt, True)
         approx = cv2.approxPolyDP(cnt, 0.04 * peri, True)
 
