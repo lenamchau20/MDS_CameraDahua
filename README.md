@@ -4,7 +4,7 @@ Dự án điều khiển robot UR3 tránh vật cản theo thời gian thực b�
 Thuật toán sử dụng **Modulation-based Dynamical Systems (MDS)** trên mặt phẳng XZ.
 
 ---
-
+(GIT CLONE SOURCE VÀO C:\Program Files\HuarayTech\MV Viewer\Development\Samples\Python\IMV\opencv_byGetFrame)
 ## 1. Cấu Trúc Thư Mục
 
 ```
