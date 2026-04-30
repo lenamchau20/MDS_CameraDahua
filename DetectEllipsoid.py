@@ -128,7 +128,7 @@ def detect_ellipses(frame, H, q):
 
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY) #bỏ màu chỉ giữ độ sáng
 
-    clahe = cv2.createCLAHE(2.0, (8, 8)) #tăng tương phản
+    clahe = cv2.createCLAHE(2.0, (15, 15)) #tăng tương phản
     gray = clahe.apply(gray)
 
     blur = cv2.GaussianBlur(gray, (9, 9), 0) #giảm noise

@@ -1,16 +1,19 @@
 clc; clear; close all;
 
 %% ================= CONFIG =================
-filename = 'logs/2obs_5.csv';
+filename = 'logs2904/1obs_3.csv';
 
-const_y = 0.110;      
-offset  = 0.02;       
+const_y = 0.110;
+offset  = 0.02;
 
-% ===== nhập tay bán kính 2 vật cản =====
-r1_manual = 0.03;
-r2_manual = 0.03;
+% Lấy trực tiếp bán trục ellipsoid từ log:
+% obs1_a, obs1_b, obs2_a, obs2_b
+%
+% Nếu muốn vẽ đúng kích thước detect: để 0
+% Nếu muốn vẽ vùng đã cộng safety margin giống lúc tránh vật cản: đặt 0.03
+safety_margin_plot = 0.0;
 
-step_render = 5;      
+step_render = 5;
 
 colors = lines(1);
 
@@ -19,7 +22,7 @@ colors = lines(1);
 [folder,~,~] = fileparts(filename);
 
 % tạo folder video
-videoFolder = fullfile(folder, 'video2obs');
+videoFolder = fullfile(folder, 'video1obs');
 if ~exist(videoFolder, 'dir')
     mkdir(videoFolder);
 end
@@ -30,11 +33,11 @@ i_video = 1;
 
 while true
     video_path = fullfile(videoFolder, sprintf('%s_%d.mp4', baseName, i_video));
-    
+
     if ~exist(video_path, 'file')
         break;
     end
-    
+
     i_video = i_video + 1;
 end
 
@@ -65,10 +68,18 @@ ox1 = data.obs1_x;
 oz1 = data.obs1_z;
 oy1 = ones(size(ox1))*const_y;
 
+% Bán trục obstacle 1 lấy từ log
+a1 = data.obs1_a + safety_margin_plot;   % bán trục theo X/Y
+b1 = data.obs1_b + safety_margin_plot;   % bán trục theo Z
+
 % ===== Obstacle 2 =====
 ox2 = data.obs2_x;
 oz2 = data.obs2_z;
 oy2 = ones(size(ox2))*const_y;
+
+% Bán trục obstacle 2 lấy từ log
+a2 = data.obs2_a + safety_margin_plot;   % bán trục theo X/Y
+b2 = data.obs2_b + safety_margin_plot;   % bán trục theo Z
 
 theta = linspace(0,2*pi,100);
 [u,v] = meshgrid(linspace(0,2*pi,30), linspace(0,pi,30));
@@ -169,19 +180,23 @@ for i = 1:step_render:length(x)
     set(h_target_3d,'XData',tx(i),'YData',ty(i),'ZData',tz(i));
 
     %% ===== OBSTACLE 1 =====
-    if ox1(i) ~= 0
+    if ox1(i) ~= 0 && a1(i) > 0 && b1(i) > 0
+
+        % XY view: ellipsoid có bán trục X = a, Y = a
         set(h_obs1_xy,...
-            'XData',ox1(i)+r1_manual*cos(theta),...
-            'YData',oy1(i)+r1_manual*sin(theta));
+            'XData',ox1(i)+a1(i)*cos(theta),...
+            'YData',oy1(i)+a1(i)*sin(theta));
 
+        % XZ view: ellipse có bán trục X = a, Z = b
         set(h_obs1_xz,...
-            'XData',ox1(i)+r1_manual*cos(theta),...
-            'YData',oz1(i)+r1_manual*sin(theta));
+            'XData',ox1(i)+a1(i)*cos(theta),...
+            'YData',oz1(i)+b1(i)*sin(theta));
 
+        % 3D: ellipsoid có bán trục X = a, Y = a, Z = b
         set(h_obs1_3d,...
-            'XData',ox1(i)+r1_manual*cos(u).*sin(v),...
-            'YData',oy1(i)+r1_manual*sin(u).*sin(v),...
-            'ZData',oz1(i)+r1_manual*cos(v));
+            'XData',ox1(i)+a1(i)*cos(u).*sin(v),...
+            'YData',oy1(i)+a1(i)*sin(u).*sin(v),...
+            'ZData',oz1(i)+b1(i)*cos(v));
     else
         set(h_obs1_xy,'XData',NaN,'YData',NaN);
         set(h_obs1_xz,'XData',NaN,'YData',NaN);
@@ -189,19 +204,23 @@ for i = 1:step_render:length(x)
     end
 
     %% ===== OBSTACLE 2 =====
-    if ox2(i) ~= 0
+    if ox2(i) ~= 0 && a2(i) > 0 && b2(i) > 0
+
+        % XY view: ellipsoid có bán trục X = a, Y = a
         set(h_obs2_xy,...
-            'XData',ox2(i)+r2_manual*cos(theta),...
-            'YData',oy2(i)+r2_manual*sin(theta));
+            'XData',ox2(i)+a2(i)*cos(theta),...
+            'YData',oy2(i)+a2(i)*sin(theta));
 
+        % XZ view: ellipse có bán trục X = a, Z = b
         set(h_obs2_xz,...
-            'XData',ox2(i)+r2_manual*cos(theta),...
-            'YData',oz2(i)+r2_manual*sin(theta));
+            'XData',ox2(i)+a2(i)*cos(theta),...
+            'YData',oz2(i)+b2(i)*sin(theta));
 
+        % 3D: ellipsoid có bán trục X = a, Y = a, Z = b
         set(h_obs2_3d,...
-            'XData',ox2(i)+r2_manual*cos(u).*sin(v),...
-            'YData',oy2(i)+r2_manual*sin(u).*sin(v),...
-            'ZData',oz2(i)+r2_manual*cos(v));
+            'XData',ox2(i)+a2(i)*cos(u).*sin(v),...
+            'YData',oy2(i)+a2(i)*sin(u).*sin(v),...
+            'ZData',oz2(i)+b2(i)*cos(v));
     else
         set(h_obs2_xy,'XData',NaN,'YData',NaN);
         set(h_obs2_xz,'XData',NaN,'YData',NaN);
@@ -243,4 +262,4 @@ end
 
 close(vout);
 
-disp(['🎬 Video saved successfully: ', video_path]);
+disp(['Video saved successfully: ', video_path]);
