@@ -1,7 +1,7 @@
 clc; clear; close all;
 
 %% ================= CONFIG =================
-filename = 'logs2904/1obs_3.csv';
+filename = 'logs_noa_0805/obs_7.csv';
 
 const_y = 0.110;
 offset  = 0.02;

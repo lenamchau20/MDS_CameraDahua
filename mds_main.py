@@ -33,9 +33,9 @@ if not cam.open():
     exit()
 
 # ================= LOG CONFIG =================
-folder = "logs"
+folder = "logs0805"
 os.makedirs(folder, exist_ok=True)
-base_name = "2obs_ellipse"
+base_name = "1obs"
 i = 1
 while True:
     filename = os.path.join(folder, f"{base_name}_{i}.csv")
@@ -57,11 +57,23 @@ log_f = open(filename, "a")
 t0 = time.time()
 
 # ================= CALIB =================
-H = np.array([
-    [ 4.97219860e-04, -2.39146879e-05, -8.10292106e-01],
-    [ 1.09435085e-05, -4.83273224e-04,  5.74479744e-01],
-    [ 3.78733414e-05,  6.78295306e-05,  1.00000000e+00]
-    ])
+# H = np.array([
+#     [ 4.97219860e-04, -2.39146879e-05, -8.10292106e-01],
+#     [ 1.09435085e-05, -4.83273224e-04,  5.74479744e-01],
+#     [ 3.78733414e-05,  6.78295306e-05,  1.00000000e+00]
+#     ])
+# ================= CALIB =================
+pts_img = np.array([
+    [995, 600], [696, 600], [733, 1025],
+    [998, 1025], [1027,904], [805, 904]
+], dtype=np.float32)
+
+pts_robot = np.array([
+    [-0.312, 0.270], [-0.446, 0.270], [-0.426, 0.080],
+    [-0.31, 0.080], [-0.297, 0.130], [-0.395, 0.130]
+], dtype=np.float32)
+
+H, _ = cv2.findHomography(pts_img, pts_robot)
 
 # ================= GLOBAL TRACKING =================
 target = None
@@ -275,7 +287,7 @@ try:
     while True:
         t_start = rtde_c.initPeriod()
         step_count += 1
-
+        elapsed = step_count * dt
         # ================= CAMERA =================
         frame = cam.read()
         if frame is None:
@@ -404,8 +416,10 @@ try:
 
         # ================= STOP CONDITION =================
         dist_to_target = np.linalg.norm(x_curr - target)
-        if dist_to_target < 0.005:
+        if dist_to_target < 0.01:
+            total_time = elapsed
             rtde_c.speedL([0, 0, 0, 0, 0, 0], 0.2, dt)
+            print(f"\nReached target! x=[{x_curr[0]:.4f}, {x_curr[1]:.4f}, {x_curr[2]:.4f}] Time = {total_time:.2f} s")
             cv2.imshow("MDS Vision", display)
             cv2.imshow("Thresh", thresh)
             rtde_c.waitPeriod(t_start)
