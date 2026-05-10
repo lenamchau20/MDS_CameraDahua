@@ -28,7 +28,7 @@ if not cam.open():
     exit()
 
 # === LOG ===
-folder = "logs_noa_0805"
+folder = "logs_jck"
 os.makedirs(folder, exist_ok=True)
 base_name = "obs"
 i = 1

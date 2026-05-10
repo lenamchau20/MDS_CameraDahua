@@ -3,7 +3,7 @@
 Dự án điều khiển robot UR3 tránh vật cản theo thời gian thực bằng camera Dahua.  
 Hệ thống hỗ trợ **hai thuật toán tránh vật cản độc lập**:
 - **MDS** (Modulation-based Dynamical Systems) — điều khiển tốc độ Cartesian trong không gian XZ
-- **NOA** (Neural Obstacle Avoidance) — điều khiển tốc độ khớp trong không gian joint
+- **JCK** (Joint-Constrained Kinematic Obstacle Avoidance Algorithm) — thuật toán động học tránh vật cản có ràng buộc khớp
 
 ---
 ## 0. Cài đặt thư viện
@@ -21,7 +21,7 @@ Hệ thống hỗ trợ **hai thuật toán tránh vật cản độc lập**:
 project/
 │
 ├── mds_main.py          # Thuật toán MDS — vòng lặp điều khiển chính
-├── noa_main.py          # Thuật toán NOA — vòng lặp điều khiển chính
+├── jck_main.py          # Thuật toán JCK — vòng lặp điều khiển chính
 ├── ki_urdf.py           # Kinematics: tính Jacobian + vị trí joint
 │
 ├── DetectEllipsoid.py   # Module phát hiện vật cản hình ellipse (dùng chung)
@@ -53,7 +53,7 @@ dahua_control.py  →  DahuaCamera (thread đọc frame liên tục)
                     ↓
         ┌───────────┴────────────┐
         ↓                        ↓
-  mds_main.py              noa_main.py
+  mds_main.py              jck_main.py
   (speedL — Cartesian)     (speedJ — Joint)
         ↑                        ↑
   calib.py (ma trận H)    ki_urdf.py (Jacobian)
@@ -68,13 +68,13 @@ dahua_control.py  →  DahuaCamera (thread đọc frame liên tục)
 ```bash
 # Bước 1 (chỉ chạy một lần): Calibration camera–robot
 python calib.py
-# → Copy ma trận H in ra vào mds_main.py hoặc noa_main.py
+# → Copy ma trận H in ra vào mds_main.py hoặc jck_main.py
 
 # Bước 2A: Chạy thuật toán MDS
 python mds_main.py
 
-# Bước 2B: Chạy thuật toán NOA
-python noa_main.py
+# Bước 2B: Chạy thuật toán jck
+python jck_main.py
 
 # → Nhấn 'q' để dừng chương trình
 ```
@@ -107,8 +107,8 @@ chuyển đổi tọa độ pixel (ảnh camera) sang tọa độ thực (m) c�
 
 **Bước 5 — Thuật toán điều khiển **  
 `mds_main.py` → thuật toán MDS (đơn giản hơn, không gian Cartesian)  
-`ki_urdf.py` → kinematics phục vụ NOA (đọc trước `noa_main.py`)  
-`noa_main.py` → thuật toán NOA (phức tạp hơn, không gian khớp)
+`ki_urdf.py` → kinematics phục vụ jck (đọc trước `jck_main.py`)  
+`jck_main.py` → thuật toán jck (phức tạp hơn, không gian khớp)
 
 ---
 
@@ -182,17 +182,17 @@ Tính **ma trận homography H** — ánh xạ từ tọa độ pixel sang tọa
 3. Click chuột vào điểm tương ứng trên ảnh, nhấn `s` để lưu cặp điểm (pixel ↔ robot XZ)
 4. Lặp lại ít nhất 4 điểm, nhấn `q` để kết thúc
 5. Ma trận `H` được tính bằng `cv2.findHomography()` với RANSAC và in ra terminal
-6. Copy `H` vào `mds_main.py` hoặc cập nhật `pts_img` / `pts_robot` trong `noa_main.py`
+6. Copy `H` vào `mds_main.py` hoặc cập nhật `pts_img` / `pts_robot` trong `jck_main.py`
 
-> Lưu ý: `noa_main.py` tính `H` trực tiếp từ các điểm hard-code trong file thay vì đọc từ `calib.py`.
-> Khi thay đổi setup vật lý, cần cập nhật cả `pts_img` và `pts_robot` trong `noa_main.py`.
+> Lưu ý: `jck_main.py` tính `H` trực tiếp từ các điểm hard-code trong file thay vì đọc từ `calib.py`.
+> Khi thay đổi setup vật lý, cần cập nhật cả `pts_img` và `pts_robot` trong `jck_main.py`.
 
 ---
 
 ### `DetectEllipsoid.py` — Phát Hiện Vật Cản Ellipse (Đọc Kỹ)
 
 Module phát hiện vật cản hình ellipse và trả về tọa độ + kích thước trong không gian robot.
-Được dùng chung bởi cả `mds_main.py` và `noa_main.py`.
+Được dùng chung bởi cả `mds_main.py` và `jck_main.py`.
 
 **Pipeline xử lý ảnh:**
 ```
@@ -259,10 +259,10 @@ Bộ lọc EMA (Exponential Moving Average) với hệ số `alpha` thích nghi 
 
 ---
 
-### `ki_urdf.py` — Kinematics Cho Thuật Toán NOA
+### `ki_urdf.py` — Kinematics Cho Thuật Toán JCK   
 
 File tính toán vị trí các khớp và Jacobian của robot UR3 bằng `roboticstoolbox`.
-**Chỉ được dùng bởi `noa_main.py`**, không liên quan đến MDS.
+**Chỉ được dùng bởi `jck_main.py`**, không liên quan đến MDS.
 
 **Hàm chính: `JointKinematics(q)`**
 
@@ -337,14 +337,14 @@ Nếu mất dấu quá `MISS_LIMIT = 5` frame liên tiếp thì xóa vật cản
 
 ---
 
-### `noa_main.py` — Thuật Toán NOA (Null-space Optimization Avoidance)
+### `jck_main.py` — Thuật Toán JCK (Joint-Constrained Kinematic)
 
 Điều khiển robot trong **không gian khớp (joint space)** bằng bài toán tối ưu có ràng buộc,
 sử dụng Jacobian để ánh xạ giữa không gian Cartesian và không gian khớp.
 
 **So sánh với MDS:**
 
-| | MDS | NOA |
+| | MDS | jck |
 |--|-----|-----|
 | Không gian điều khiển | Cartesian XZ | Joint space (6 khớp) |
 | Lệnh gửi robot | `speedL` (m/s) | `speedJ` (rad/s) |
@@ -423,7 +423,7 @@ Khi `dist < R1`: in cảnh báo `COLLISION!`. Khi `dist < 1.5*R1`: in `NEAR OBST
 - OpenCV (`cv2`)
 - NumPy
 - `ur_rtde` — giao tiếp RTDE với robot UR3
-- `roboticstoolbox-python` — kinematics cho NOA
+- `roboticstoolbox-python` — kinematics cho jck
 - `spatialmath-python` — phụ thuộc của roboticstoolbox
 - SDK Dahua Huaray (`MVSDK` DLL/SO)
 - Camera kết nối qua USB hoặc GigE
