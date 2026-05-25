@@ -1,7 +1,7 @@
 clc; clear; close all;
 
 %% ================= CONFIG =================
-filename = 'logs_noa_0805/obs_7.csv';
+filename = 'logs_jck/obs_2.csv';
 
 const_y = 0.110;
 offset  = 0.02;
@@ -48,7 +48,13 @@ data = readtable(filename);
 x = data.actual_TCP_pose_0;
 y = data.actual_TCP_pose_1;
 z = data.actual_TCP_pose_2;
-
+% ===== Robot joints =====
+x_1 = data.joint_1_x; y_1 = data.joint_1_y; z_1 = data.joint_1_z;
+x_2 = data.joint_2_x; y_2 = data.joint_2_y; z_2 = data.joint_2_z;
+x_3 = data.joint_3_x; y_3 = data.joint_3_y; z_3 = data.joint_3_z;
+x_4 = data.joint_4_x; y_4 = data.joint_4_y; z_4 = data.joint_4_z;
+x_5 = data.joint_5_x; y_5 = data.joint_5_y; z_5 = data.joint_5_z;
+x_6 = data.joint_6_x; y_6 = data.joint_6_y; z_6 = data.joint_6_z;
 % ===== Time =====
 t = data.timestamp - data.timestamp(1);
 
@@ -62,7 +68,20 @@ v_norm = sqrt(vx.^2 + vy.^2 + vz.^2);
 tx = data.target_x;
 tz = data.target_z + offset;
 ty = ones(size(tx))*const_y;
-
+% ===== TCP POSITION ERROR =====
+err_x = x - tx;
+err_y = y - ty;
+err_z = z - tz;
+tcp_error = sqrt(err_x.^2 + err_y.^2 + err_z.^2);
+%=============distance_joint=========
+dist_1=data.dist_joint1;
+dist_2=data.dist_joint2;
+dist_3=data.dist_joint3;
+dist_4=data.dist_joint4;
+dist_5=data.dist_joint5;
+dist_6=data.dist_joint6;
+R1=data.R1;
+R2=data.R2;
 % ===== Obstacle 1 =====
 ox1 = data.obs1_x;
 oz1 = data.obs1_z;
@@ -165,7 +184,63 @@ ylabel('Velocity');
 title('Velocity Components');
 legend('Vx','Vy','Vz');
 grid on;
+%% ================= FIGURE 5 : JOINT TRAJECTORY =================
+fig5 = figure('Color','w'); hold on;
 
+h_j1 = plot3(NaN,NaN,NaN,'r','LineWidth',2);
+h_j2 = plot3(NaN,NaN,NaN,'g','LineWidth',2);
+h_j3 = plot3(NaN,NaN,NaN,'b','LineWidth',2);
+h_j4 = plot3(NaN,NaN,NaN,'c','LineWidth',2);
+h_j5 = plot3(NaN,NaN,NaN,'m','LineWidth',2);
+h_j6 = plot3(NaN,NaN,NaN,'k','LineWidth',2);
+h_obs1_xz = fill(NaN,NaN,[0.7 0.7 0.7], ...
+    'FaceAlpha',0.6,'EdgeColor',[0.2 0.2 0.2]);
+
+h_obs2_xz = fill(NaN,NaN,[0.2 0.6 1], ...
+    'FaceAlpha',0.6,'EdgeColor',[0 0 1]);
+
+xlabel('X');
+ylabel('Y');
+zlabel('Z');
+
+title('Joint Trajectories');
+grid on;
+axis equal;
+view(3);
+
+legend('Joint1','Joint2','Joint3','Joint4','Joint5','Joint6');
+
+axis([-0.6 0.1 -0.1 0.4 0.05 0.5]);
+%% ================= FIGURE 6 : TCP ERROR XYZ =================
+fig6 = figure('Color','w'); hold on;
+
+h_err_x = plot(NaN,NaN,'r','LineWidth',2);
+h_err_y = plot(NaN,NaN,'g','LineWidth',2);
+h_err_z = plot(NaN,NaN,'b','LineWidth',2);
+
+xlabel('Time (s)');
+ylabel('Position Error (m)');
+title('TCP Position Error');
+
+legend('Error X','Error Y','Error Z');
+
+grid on;
+%% =====================FIGURE 7 : DISTANCE JOINT R1,R2=========
+fig7 = figure('Color','w');hold on;
+h_d1 = plot(NaN,NaN,'r','LineWidth',2);
+h_d2 = plot(NaN,NaN,'g','LineWidth',2);
+h_d3 = plot(NaN,NaN,'b','LineWidth',2);
+h_d4 = plot(NaN,NaN,'c','LineWidth',2);
+h_d5 = plot(NaN,NaN,'m','LineWidth',2);
+h_d6 = plot(NaN,NaN,'k','LineWidth',2);
+h_R1 = plot(NaN,NaN,'k','LineWidth',2);
+h_R2 = plot(NaN,NaN,'k','LineWidth',2);
+xlabel('Time (s)');
+ylabel('dist error (m)');
+title('Distance of joint');
+
+legend('dist_1','dist_2','dist_3','dist_4','dist_5','dist_6','R1','R2');
+grid on;
 %% ================= VIDEO =================
 vout = VideoWriter(video_path,'MPEG-4');
 vout.FrameRate = 30;
@@ -178,7 +253,26 @@ for i = 1:step_render:length(x)
     set(h_target_xy,'XData',tx(i),'YData',ty(i));
     set(h_target_xz,'XData',tx(i),'YData',tz(i));
     set(h_target_3d,'XData',tx(i),'YData',ty(i),'ZData',tz(i));
-
+    %% ===== JOINT TRAJECTORY =====
+    set(h_j1,'XData',x_1(1:i),'YData',y_1(1:i),'ZData',z_1(1:i));
+    set(h_j2,'XData',x_2(1:i),'YData',y_2(1:i),'ZData',z_2(1:i));
+    set(h_j3,'XData',x_3(1:i),'YData',y_3(1:i),'ZData',z_3(1:i));
+    set(h_j4,'XData',x_4(1:i),'YData',y_4(1:i),'ZData',z_4(1:i));
+    set(h_j5,'XData',x_5(1:i),'YData',y_5(1:i),'ZData',z_5(1:i));
+    set(h_j6,'XData',x_6(1:i),'YData',y_6(1:i),'ZData',z_6(1:i));
+    %% ===== TCP ERROR XYZ =====
+    set(h_err_x,'XData',t(1:i),'YData',err_x(1:i));
+    set(h_err_y,'XData',t(1:i),'YData',err_y(1:i));
+    set(h_err_z,'XData',t(1:i),'YData',err_z(1:i));
+    %% ======== dist==========================
+    set(h_d1,'XData',t(1:i),'YData',dist_1(1:i));
+    set(h_d2,'XData',t(1:i),'YData',dist_2(1:i));
+    set(h_d3,'XData',t(1:i),'YData',dist_3(1:i));
+    set(h_d4,'XData',t(1:i),'YData',dist_4(1:i));
+    set(h_d5,'XData',t(1:i),'YData',dist_5(1:i));
+    set(h_d6,'XData',t(1:i),'YData',dist_6(1:i));
+    set(h_R1,'XData',t(1:i),'YData',R1(1:i));
+    set(h_R2,'XData',t(1:i),'YData',R2(1:i));
     %% ===== OBSTACLE 1 =====
     if ox1(i) ~= 0 && a1(i) > 0 && b1(i) > 0
 
@@ -250,13 +344,21 @@ for i = 1:step_render:length(x)
     f2 = getframe(fig2);
     f3 = getframe(fig3);
     f4 = getframe(fig4);
+    f5 = getframe(fig5);
+    f6 = getframe(fig6);
+    f7 = getframe(fig7);
 
     img1 = imresize(f1.cdata,[480 640]);
     img2 = imresize(f2.cdata,[480 640]);
     img3 = imresize(f3.cdata,[480 640]);
     img4 = imresize(f4.cdata,[480 640]);
-
-    combined = [img1 img2; img3 img4];
+    img5 = imresize(f5.cdata,[480 640]);
+    img6 = imresize(f6.cdata,[480 640]);
+    img7 = imresize(f7.cdata,[480 640]);
+    blank = uint8(255*ones(480,640,3));
+    combined = [img1 img2 img3;
+                img4 img5 img6;
+                img7 blank blank];
     writeVideo(vout,combined);
 end
 

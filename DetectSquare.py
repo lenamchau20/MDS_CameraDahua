@@ -18,15 +18,15 @@ def detect_square(frame, H):
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(15,15))
     gray = clahe.apply(gray)
-    blur = cv2.GaussianBlur(gray,(5,5),0)
+    blur = cv2.GaussianBlur(gray,(9,9),0)
     thresh = cv2.adaptiveThreshold(
         blur,255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv2.THRESH_BINARY_INV,
-        19,5
+        45, 6
     )
 
-    kernel = np.ones((5,5),np.uint8)
+    kernel = np.ones((11,11),np.uint8)
     thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel)
     thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
     #cv2.imshow("Thresh Square", thresh)

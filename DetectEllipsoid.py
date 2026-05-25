@@ -22,7 +22,7 @@ import numpy as np
 ROI_X1 = 500
 ROI_Y1 = 240
 ROI_X2 = 1500
-ROI_Y2 = 1040
+ROI_Y2 = 950
 # ================= DH PARAM UR3 =================
 link_radius = [
     0.046,  # base - joint1
@@ -137,7 +137,7 @@ def detect_ellipses(frame, H, q):
         blur, 255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv2.THRESH_BINARY_INV,
-        41, 9                                #tự tính threshold dựa trên vùng lân cận 41x41, trừ đi 9 để điều chỉnh độ nhạy
+        41, 6                               #tự tính threshold dựa trên vùng lân cận 39x39, trừ đi 8 để điều chỉnh độ nhạy
     ) #xám -> nhị phân (đen, trắng)
 
     kernel = np.ones((3, 3), np.uint8)

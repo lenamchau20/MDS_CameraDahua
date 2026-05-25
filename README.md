@@ -13,8 +13,7 @@ Hệ thống hỗ trợ **hai thuật toán tránh vật cản độc lập**:
  (Hướng dẫn các hàm sử dụng https://sdurobotics.gitlab.io/ur_rtde/)
 - Tải Software Machine Vision MVviewer Client Ver 2.6.1(Windows) cho Camera theo link
  https://www.irayple.com/en/serviceSupport/downloadCenter/18?p=17#:~:text=*%20Algorithm%20Platform.%20*%20Software.%20*%20Documentation
-- Setup và git clone source vào C:\Program Files\HuarayTech\MV Viewer\Development\Samples\Python\IMV\opencv_byGetFrame
-
+- Setup và git clone 
 ## 1. Cấu Trúc Thư Mục
 
 ```

@@ -85,19 +85,24 @@ t0 = time.time()
 
 # ================= CALIB =================
 pts_img = np.array([
-    [995, 600], [696, 600], [733, 1025],
-    [998, 1025], [1027,904], [805, 904]
+    [817, 548], [1164, 548], [1164, 395],
+    [974, 690], [686, 692], [687, 468]
 ], dtype=np.float32)
 
 pts_robot = np.array([
-    [-0.312, 0.270], [-0.446, 0.270], [-0.426, 0.080],
-    [-0.31, 0.080], [-0.297, 0.130], [-0.395, 0.130]
+    [-0.379, 0.298], [-0.224, 0.298], [-0.224, 0.366],
+    [-0.309, 0.234], [-0.4396, 0.234], [-0.439, 0.335]
 ], dtype=np.float32)
 
 H, _ = cv2.findHomography(pts_img, pts_robot)
 
 print("Running")
 
+cv2.namedWindow("Vision", cv2.WINDOW_NORMAL)
+cv2.namedWindow("Thresh", cv2.WINDOW_NORMAL)
+
+cv2.resizeWindow("Vision", 900, 600)
+cv2.resizeWindow("Thresh", 900, 600)
 # ===== HOME =====
 home_deg = [-179.40, -42.14, -132.36, -92.97, 89.72, 0]
 home_q = np.deg2rad(home_deg).tolist()
@@ -120,7 +125,7 @@ MAX_LOST    = 15
 
 # ===== PARAM =====
 no_obs_printed = False
-dt = 0.008
+dt = 0.05
 safety_margin = 0.03
 theta_min = np.array([-2*np.pi]*6)
 theta_max = np.array([ 2*np.pi]*6)
@@ -338,11 +343,13 @@ try:
 
         # ===== DETECT OBSTACLE (ELLIPSE) =====
         q = rtde_r.getActualQ()
-        ellipses, thresh = detect_ellipses(display, H, q)
+        ellipses, thresh = detect_ellipses(frame, H, q)
 
         # Vẽ ROI
         cv2.rectangle(display, (ROI_X1, ROI_Y1), (ROI_X2, ROI_Y2), (255, 0, 0), 2)
-
+        # ===== UI =====
+        cv2.imshow("Thresh", thresh)
+        cv2.imshow("Vision", display)
         # ================= TARGET =================
         if square_data is not None:
             x_sq, z_sq = square_data[1], square_data[2]
@@ -368,8 +375,8 @@ try:
         # ================= NO TARGET → STOP =================
         if target is None:
             rtde_c.speedJ([0]*6, acceleration=0.1, time=dt)
-            cv2.imshow("Vision", display)
-            cv2.imshow("Thresh", thresh)
+            # cv2.imshow("Thresh", thresh)
+            # cv2.imshow("Vision", display)
             rtde_c.waitPeriod(t_start)
             rtde_c.kickWatchdog()
             if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -454,8 +461,8 @@ try:
             total_time = elapsed
             rtde_c.speedJ([0]*6, acceleration=0.1, time=dt)
             print(f"\nReached target! x=[{x_curr[0]:.4f}, {x_curr[1]:.4f}, {x_curr[2]:.4f}] Time = {total_time:.2f} s")
-            cv2.imshow("Vision", display)
-            cv2.imshow("Thresh", thresh)
+            # cv2.imshow("Thresh", thresh)
+            # cv2.imshow("Vision", display)
             rtde_c.waitPeriod(t_start)
             rtde_c.kickWatchdog()
             if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -466,10 +473,7 @@ try:
         safe_speed = theta_dot.flatten().astype(float).tolist()
         rtde_c.speedJ(safe_speed, acceleration=0.1, time=dt)
 
-        # ===== UI =====
-        cv2.imshow("Vision", display)
-        cv2.imshow("Thresh", thresh)
-
+        
         if step_count % int(1.0/dt) == 0:
             print(f"\rv={theta_dot.round(3)} | "
                   f"dist={dist:.4f} | "

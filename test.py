@@ -1,5 +1,6 @@
 from rtde_receive import RTDEReceiveInterface
 from rtde_control import RTDEControlInterface
+import matplotlib.pyplot as plt
 import numpy as np
 import time
 import os
@@ -53,7 +54,28 @@ try:
         print("\n--- TỌA ĐỘ CÁC LINK (MODEL) ---")
         for i in range(6):
             print(f"Link {i+1}: {np.round(p[:,i], 3)}")
+        fig = plt.figure()
+        ax = fig.add_subplot(111, projection='3d')
 
+        # Vẽ Base
+        ax.scatter(0, 0, 0, color='k', s=100, label='Base')
+
+        # Chuẩn bị dữ liệu vẽ các link (Thêm điểm gốc 0,0,0 vào đầu)
+        x_plot = np.insert(p[0, :], 0, 0)
+        y_plot = np.insert(p[1, :], 0, 0)
+        z_plot = np.insert(p[2, :], 0, 0)
+
+        ax.plot(x_plot, y_plot, z_plot, '-o', linewidth=2)
+
+        # Label từng link
+        for i in range(6):
+            ax.text(p[0, i], p[1, i], p[2, i], f'L{i+1}', fontsize=12, fontweight='bold')
+
+        ax.set_xlabel('X')
+        ax.set_ylabel('Y')
+        ax.set_zlabel('Z')
+        ax.set_title('Robot Link Positions')
+        plt.show()
         time.sleep(0.5) # Cập nhật mỗi 0.5 giây
 
 except KeyboardInterrupt:
